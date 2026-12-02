@@ -375,7 +375,7 @@ function renderSettings() {
   <section class="card"><h2>Reminders</h2>
     <p class="muted">Reminders come from Google Calendar events at 10 AM (strength Mon, Wed, Fri; stretch Tue, Thu, Sat). To change the time, edit those events in Google Calendar.</p>
   </section>
-  <p class="muted center small">Right Side · v1.1</p>`;
+  <p class="muted center small">Right Side · v1.1.1</p>`;
 }
 
 function renderSyncSettings() {
@@ -547,7 +547,20 @@ document.addEventListener("change", async (e) => {
 });
 
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+  // Reload once when a new version takes over, unless a workout is in progress
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadController || reloaded) return;
+    if (state.current) { toast("Update ready. It loads after this session."); return; }
+    reloaded = true;
+    location.reload();
+  });
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).then((reg) => {
+      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });
+    }).catch(() => {});
+  });
 }
 
 render();

@@ -1,5 +1,5 @@
 // Offline support. Bump VERSION when files change so phones pick up the update.
-const VERSION = "rse-v1.1.0";
+const VERSION = "rse-v1.1.1";
 const FILES = [
   "./",
   "./index.html",
@@ -30,7 +30,7 @@ self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   if (new URL(e.request.url).origin !== self.location.origin) return; // never cache GitHub API calls
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, { cache: "no-cache" }) // always check the server for a newer file
       .then((res) => {
         const copy = res.clone();
         caches.open(VERSION).then((c) => c.put(e.request, copy));
