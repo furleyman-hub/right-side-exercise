@@ -7,7 +7,16 @@ Phone app for Julian's right-side strength and stretching routine.
 - Built-in timer with beeps and vibration for timed holds, plus a rest timer between sets.
 - Progression: reach the top of the rep range on every right-side set in 2 sessions in a row and the app tells you to move up (next dumbbell, more seconds, or a harder version).
 - Weeks 1 and 2, and every 5th week, are light weeks with 2 sets.
-- Data stays on the phone (browser storage). Export a backup from Settings.
+- Works offline. Every session saves on the phone first.
+- Optional sync: when online, the log is copied to `log.json` in a GitHub repo you choose (use a private one). Sync runs after each session, when the phone comes back online, and when you open the app. Logs from two devices merge by session.
+- Export or import a backup file from Settings.
+
+## Set up sync
+1. Create a private repo for the data, for example `right-side-data`.
+2. GitHub, Settings, Developer settings, Fine-grained tokens, Generate new token. Repository access: only that data repo. Permissions: Contents, Read and write.
+3. In the app, Settings, Sync to GitHub: enter `owner/repo`, paste the token, tap Save.
+
+The token is stored only on the phone and is never put in the log or backup file.
 
 ## Install on the phone
 Open the app link in Chrome on the Pixel, tap the menu, then **Add to Home screen** (or **Install app**).
@@ -21,4 +30,5 @@ Edit `js/program.js`. After changing any file, bump `VERSION` in `sw.js` so the 
 - `js/progress.js`: progression rules
 - `js/timer.js`: countdown, beeps, vibration, screen wake lock
 - `js/store.js`: local storage and backup
+- `js/sync.js`: GitHub sync and merge
 - `sw.js`, `manifest.webmanifest`: offline support and install

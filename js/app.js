@@ -2,6 +2,7 @@ import { STRENGTH, STRETCH, WARMUP, WEEK } from "./program.js";
 import { load, save, askPersist, exportJSON, parseImport, todayISO } from "./store.js";
 import { plan, setsFor, weekNumber, isLightWeek, weightOptions, fmtWeight, nextStrengthKey, history } from "./progress.js";
 import { Timer, unlockAudio, keepAwake, doneAlert } from "./timer.js";
+import { getConfig, setConfig, isConfigured, syncNow } from "./sync.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -16,6 +17,49 @@ let openHistory = null;
 function persist() {
   if (!save(state)) toast("Could not save. Export a backup from Settings.");
 }
+
+// ---------- sync ----------
+let syncing = false;
+function markDirty() { state.dirty = true; persist(); trySync(); }
+
+async function trySync(manual = false) {
+  if (syncing || !isConfigured()) { if (manual && !isConfigured()) toast("Set up sync first"); return; }
+  if (!state.dirty && !manual) return;
+  if (!navigator.onLine) { state.syncMsg = "Offline. Saved on phone, will sync when back online."; persist(); refreshSyncStatus(); return; }
+  syncing = true; refreshSyncStatus();
+  try {
+    let r = await syncNow(state);
+    if (!r.ok && /retry/.test(r.message)) r = await syncNow({ ...state, ...r.data });
+    if (r.ok) {
+      state = { ...r.data, current: state.current, settings: state.settings, dirty: false, lastSync: new Date().toISOString(), syncMsg: "" };
+      if (view !== "session") render();
+      if (manual) toast("Synced");
+    } else {
+      state.syncMsg = r.message;
+      if (manual) toast(r.message);
+    }
+  } catch (e) {
+    state.syncMsg = "Could not reach GitHub. Will try again.";
+    if (manual) toast(state.syncMsg);
+  }
+  syncing = false;
+  persist();
+  refreshSyncStatus();
+}
+
+function syncStatusText() {
+  if (!isConfigured()) return "";
+  if (syncing) return "Syncing...";
+  if (state.dirty) return state.syncMsg || "Waiting to sync";
+  if (state.lastSync) return `Synced ${new Date(state.lastSync).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" })}`;
+  return "Not synced yet";
+}
+function refreshSyncStatus() {
+  document.querySelectorAll(".syncstatus").forEach((el) => { el.textContent = syncStatusText() || "Not set up"; el.classList.toggle("warn", !!state.dirty && !syncing); });
+}
+
+window.addEventListener("online", () => trySync());
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") trySync(); });
 
 function toast(msg) {
   const t = $("#toast");
@@ -57,7 +101,8 @@ function finishSession() {
   persist();
   render();
   window.scrollTo(0, 0);
-  toast("Session saved");
+  toast(navigator.onLine ? "Session saved" : "Session saved on phone");
+  markDirty();
 }
 
 function discardSession() {
@@ -139,6 +184,7 @@ function renderHome() {
       ${["A", "B", "stretch"].filter((k) => k !== suggested).map((k) => `<button class="ghost" data-act="start" data-kind="${k}">${esc(sessionDef(k).name)}</button>`).join("")}
     </div>
   </section>
+  ${isConfigured() ? `<p class="syncstatus ${state.dirty ? "warn" : ""}">${esc(syncStatusText())}</p>` : ""}
   <section class="card">
     <h2>This week</h2>
     <div class="dots">${dots}</div>
@@ -320,6 +366,7 @@ function renderSettings() {
       <input type="date" data-act="setstart" value="${esc(state.startDate || "")}"></label>
     <button class="ghost" data-act="testsound">Test the beep</button>
   </section>
+  ${renderSyncSettings()}
   <section class="card"><h2>Backup</h2>
     <p class="muted">Your log lives on this phone. Export a backup now and then (it saves a file you can keep in Google Drive).</p>
     <button class="ghost" data-act="export">Export backup</button>
@@ -328,7 +375,19 @@ function renderSettings() {
   <section class="card"><h2>Reminders</h2>
     <p class="muted">Reminders come from Google Calendar events at 10 AM (strength Mon, Wed, Fri; stretch Tue, Thu, Sat). To change the time, edit those events in Google Calendar.</p>
   </section>
-  <p class="muted center small">Right Side · v1.0</p>`;
+  <p class="muted center small">Right Side · v1.1</p>`;
+}
+
+function renderSyncSettings() {
+  const c = getConfig();
+  return `<section class="card"><h2>Sync to GitHub</h2>
+    <p class="muted small">Sessions always save on the phone first. When there's internet, the app copies the log to this repo. Use a private repo so the log stays private.</p>
+    <label class="field col">Repo (owner/name)<input type="text" id="sync-repo" placeholder="furleyman-hub/right-side-data" value="${esc(c.repo)}" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+    <label class="field col">File<input type="text" id="sync-path" value="${esc(c.path)}" autocapitalize="off" spellcheck="false"></label>
+    <label class="field col">Access token<input type="password" id="sync-token" placeholder="${c.token ? "Saved (paste to replace)" : "github_pat_..."}" autocomplete="off"></label>
+    <div class="btnrow"><button class="ghost" data-act="savesync">Save</button><button class="ghost" data-act="syncnow">Sync now</button></div>
+    <p class="syncstatus ${state.dirty ? "warn" : ""}">${esc(syncStatusText() || "Not set up")}</p>
+  </section>`;
 }
 
 function cssId(key) { return key.replace(/[^a-z0-9]/gi, "_"); }
@@ -441,10 +500,24 @@ document.addEventListener("click", (e) => {
     case "delsession":
       if (confirmInline("del" + b.dataset.id)) {
         state.sessions = state.sessions.filter((x) => x.id !== b.dataset.id);
-        persist(); render(); toast("Deleted");
+        (state.deleted ||= []).push(b.dataset.id);
+        render(); toast("Deleted"); markDirty();
       }
       break;
     case "export": exportJSON(state); break;
+    case "savesync": {
+      const c = getConfig();
+      const repo = $("#sync-repo").value.trim().replace(/^https?:\/\/github\.com\//, "").replace(/\.git$/, "").replace(/\/$/, "");
+      const path = $("#sync-path").value.trim() || "log.json";
+      const token = $("#sync-token").value.trim() || c.token;
+      if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) { toast("Repo should look like owner/name"); break; }
+      if (!token) { toast("Paste the access token"); break; }
+      setConfig({ repo, path, token });
+      state.dirty = true; persist();
+      toast("Sync settings saved"); render(); trySync(true);
+      break;
+    }
+    case "syncnow": state.dirty = true; persist(); trySync(true); break;
     case "testsound": unlockAudio(); doneAlert(state.settings.sound); break;
   }
 });
@@ -464,11 +537,11 @@ document.addEventListener("change", async (e) => {
   }
   if (act === "setrest") { state.settings.rest = Number(el.value); persist(); }
   if (act === "setsound") { state.settings.sound = el.value === "1"; persist(); }
-  if (act === "setstart") { state.startDate = el.value || null; persist(); toast("Start date saved"); }
+  if (act === "setstart") { state.startDate = el.value || null; toast("Start date saved"); markDirty(); }
   if (act === "import" && el.files[0]) {
     try {
       const data = parseImport(await el.files[0].text());
-      state = data; persist(); render(); toast(`Imported ${state.sessions.length} sessions`);
+      state = data; render(); toast(`Imported ${state.sessions.length} sessions`); markDirty();
     } catch (err) { toast("Import failed: " + err.message); }
   }
 });
@@ -478,3 +551,4 @@ if ("serviceWorker" in navigator) {
 }
 
 render();
+trySync();

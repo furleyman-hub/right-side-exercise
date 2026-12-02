@@ -1,5 +1,5 @@
 // Offline support. Bump VERSION when files change so phones pick up the update.
-const VERSION = "rse-v1.0.0";
+const VERSION = "rse-v1.1.0";
 const FILES = [
   "./",
   "./index.html",
@@ -9,6 +9,7 @@ const FILES = [
   "./js/progress.js",
   "./js/store.js",
   "./js/timer.js",
+  "./js/sync.js",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
@@ -27,6 +28,7 @@ self.addEventListener("activate", (e) => {
 // Network first so updates show up; fall back to cache when offline.
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
+  if (new URL(e.request.url).origin !== self.location.origin) return; // never cache GitHub API calls
   e.respondWith(
     fetch(e.request)
       .then((res) => {
