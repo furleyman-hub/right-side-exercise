@@ -211,7 +211,7 @@ function renderSession() {
     html += def.exercises.map((ex) => renderStrengthEx(ex, s)).join("");
     html += `<h2 class="section-title">Stretch and neck <small>after lifting</small></h2>`;
   }
-  html += STRETCH.exercises.map((ex) => renderStretchEx(ex, s)).join("");
+  html += STRETCH.exercises.filter((ex) => s.kind === "stretch" || !ex.stretchOnly).map((ex) => renderStretchEx(ex, s)).join("");
   html += `<div class="finish-row">
     <button class="big" data-act="finish">Finish and save</button>
     <button class="ghost danger" data-act="discard">Discard</button>
@@ -307,7 +307,7 @@ function renderStretchEx(ex, s) {
           : `<button class="go" data-act="stime" data-key="${key}" data-secs="${ex.secs}">Start</button><button class="tick" data-act="check" data-key="${key}">✓</button>`}
       </div>`;
     }
-    return `<div class="row ${done ? "logged" : ""}"><span class="val">${done ? "✓ " : ""}${esc(ex.target)}</span>
+    return `<div class="row ${done ? "logged" : ""} ${side === "L" ? "l" : "r"}">${label ? `<span class="lbl">${label}</span>` : ""}<span class="val">${done ? "✓ " : ""}${esc(ex.target)}</span>
       ${done ? `<button class="undo" data-act="uncheck" data-key="${key}">Undo</button>` : `<button class="tick" data-act="check" data-key="${key}">✓</button>`}</div>`;
   }).join("");
   const allDone = sides.every((side) => s.checks[`st|${ex.id}|${side}`]);
@@ -375,7 +375,7 @@ function renderSettings() {
   <section class="card"><h2>Reminders</h2>
     <p class="muted">Reminders come from Google Calendar events at 10 AM (strength Mon, Wed, Fri; stretch Tue, Thu, Sat). To change the time, edit those events in Google Calendar.</p>
   </section>
-  <p class="muted center small">Right Side · v1.1.1</p>`;
+  <p class="muted center small">Right Side · v1.2</p>`;
 }
 
 function renderSyncSettings() {

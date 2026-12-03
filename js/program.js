@@ -97,6 +97,10 @@ export const STRETCH = {
     { id: "thread_needle", name: "Thread the needle", sides: "both", type: "reps", target: "5 per side", cue: "Hands and knees on the pad, pause at the end." },
     { id: "couch_stretch", name: "Couch stretch", sides: "RL", type: "time", secs: 45, cue: "Back knee on the pad against the couch. Tuck the pelvis, squeeze the back glute. Back off if the SI area complains." },
     { id: "figure4", name: "Figure-4 glute stretch", sides: "RL", type: "time", secs: 30, cue: "On your back." },
+    // Stretch-only days (Tue, Thu, Sat). Skipped after strength sessions.
+    { id: "worlds_greatest", name: "Low lunge flow (world's greatest stretch)", sides: "RL", type: "reps", stretchOnly: true,
+      target: "3 slow rounds",
+      cue: "Back knee on the pad. 1) Low lunge, sink the hips forward 5 breaths. 2) Same-side hand inside the front foot, other arm reaches to the ceiling, follow with your eyes, 3 breaths. 3) Hands down, shift back over the back knee and straighten the front leg, toes up, 3 breaths. Upper back does the twisting; keep it easy if the SI area complains." },
   ],
 };
 
