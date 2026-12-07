@@ -1,14 +1,17 @@
 // Local storage on the phone, plus backup export/import.
 const KEY = "rse:v1";
 
-const blank = () => ({ version: 1, startDate: null, sessions: [], settings: { rest: 60, sound: true } });
+const blank = () => ({ version: 1, startDate: null, sessions: [], settings: { rest: 30, sound: true, restSet30: true } });
 
 export function load() {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return blank();
     const data = JSON.parse(raw);
-    return { ...blank(), ...data, settings: { ...blank().settings, ...(data.settings || {}) } };
+    const settings = { ...blank().settings, ...(data.settings || {}) };
+    // Dec 2026: rest between sets changed from 60 to 30 sec (one-time update for existing phones)
+    if (!(data.settings || {}).restSet30) { settings.rest = 30; settings.restSet30 = true; }
+    return { ...blank(), ...data, settings };
   } catch (e) {
     console.error("load failed", e);
     return blank();

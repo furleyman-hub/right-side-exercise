@@ -17,7 +17,8 @@ export function setsFor(ex, week) {
   const light = isLightWeek(week);
   if (ex.sides === "RL") {
     const [r, l] = ex.sets;
-    return light ? { R: Math.min(r, 2), L: Math.min(l, 2) } : { R: r, L: l };
+    // Right side always gets one more set than the left, light weeks included
+    return light ? { R: Math.min(r, 2), L: Math.min(l, 1) } : { R: r, L: l };
   }
   return { B: light ? Math.min(ex.sets, 2) : ex.sets };
 }
