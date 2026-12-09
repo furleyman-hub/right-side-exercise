@@ -375,7 +375,7 @@ function renderSettings() {
   <section class="card"><h2>Reminders</h2>
     <p class="muted">Reminders come from Google Calendar events at 10 AM (strength Mon, Wed, Fri; stretch Tue, Thu, Sat). To change the time, edit those events in Google Calendar.</p>
   </section>
-  <p class="muted center small">Right Side · v1.2.1</p>`;
+  <p class="muted center small">Right Side · v1.3</p>`;
 }
 
 function renderSyncSettings() {
@@ -436,7 +436,7 @@ document.addEventListener("click", (e) => {
     }
     case "log": {
       const d = drafts[b.dataset.key];
-      logSet(b.dataset.ex, { side: b.dataset.side, weight: d.weight, reps: d.reps });
+      logSet(b.dataset.ex, { side: b.dataset.side, weight: d.weight, reps: d.reps, level: d.level || 0 });
       render();
       startRest();
       break;

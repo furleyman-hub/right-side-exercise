@@ -105,6 +105,10 @@ export function plan(ex, sessions) {
       } else {
         out.note = `Ready for harder: ${ex.harder}`;
       }
+    } else if (ex.levels && out.level < ex.levels.length - 1) {
+      out.level += 1;
+      out.reps = ex.reps[0];
+      out.note = `Next stage: ${ex.levels[out.level]}`;
     } else {
       const nw = nextWeight(ex, lastWeight);
       if (nw !== null) {
