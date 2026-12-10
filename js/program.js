@@ -84,10 +84,10 @@ export const STRENGTH = {
       { id: "kickback", name: "Triceps kickback", load: "db", startWeight: 5, sides: "RL", sets: [3, 2], type: "reps", reps: [8, 12],
         cue: "Hinge forward, upper arm still, straighten the elbow fully.",
         harder: "Next dumbbell up." },
-      { id: "suitcase_carry", name: "Suitcase carry", load: "kb", startWeight: 10, sides: "RL", sets: [3, 2], type: "time", secs: [30, 60],
+      { id: "suitcase_carry", name: "Suitcase march in place", load: "kb", startWeight: 10, sides: "RL", sets: [3, 2], type: "time", secs: [30, 60],
         sideLabels: { R: "Left hand (works right side)", L: "Right hand" },
-        cue: "Walk tall, don't lean toward the weight.",
-        harder: "Longer carries, then slower steps." },
+        cue: "Kettlebell at your side, stand tall. March in place slowly, knees to hip height, 1 sec pause on each leg. Don't lean toward the weight. Needs about 2 feet of space.",
+        harder: "Longer holds, then slower marches with a 2 sec pause." },
     ],
   },
 };

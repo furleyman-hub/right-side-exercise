@@ -375,7 +375,7 @@ function renderSettings() {
   <section class="card"><h2>Reminders</h2>
     <p class="muted">Reminders come from Google Calendar events at 10 AM (strength Mon, Wed, Fri; stretch Tue, Thu, Sat). To change the time, edit those events in Google Calendar.</p>
   </section>
-  <p class="muted center small">Right Side · v1.3</p>`;
+  <p class="muted center small">Right Side · v1.3.1</p>`;
 }
 
 function renderSyncSettings() {
