@@ -232,10 +232,9 @@ function renderStrengthEx(ex, s) {
   const p = plan(ex, state.sessions);
   const counts = setsFor(ex, s.week);
   const sides = ex.sides === "RL" ? ["R", "L"] : ["B"];
-  const rows = sides.map((side) => {
-    const n = counts[side];
-    return [...Array(n)].map((_, i) => renderSetRow(ex, p, side, i)).join("");
-  }).join("");
+  const seq = setOrder(ex, counts);
+  const next = seq.find(([side, i]) => !loggedFor(ex.id, side, i));
+  const rows = seq.map(([side, i]) => renderSetRow(ex, p, side, i, !!next && next[0] === side && next[1] === i)).join("");
   const allDone = sides.every((side) => (s.entries[ex.id] || []).filter((x) => x.side === side).length >= counts[side]);
   const target = ex.type === "time" ? `${p.secs} sec` : `${ex.reps[0]}-${ex.reps[1]} reps`;
   const sideNote = ex.sides === "RL" ? `R ${counts.R} sets · L ${counts.L}` : `${counts.B} sets`;
@@ -248,6 +247,24 @@ function renderStrengthEx(ex, s) {
   </section>`;
 }
 
+// Sets alternate sides: R1, L1, R2, L2, R3 (right's extra set comes last)
+function setOrder(ex, counts) {
+  if (ex.sides !== "RL") return [...Array(counts.B)].map((_, i) => ["B", i]);
+  const out = [];
+  for (let i = 0; i < Math.max(counts.R, counts.L); i++) {
+    if (i < counts.R) out.push(["R", i]);
+    if (i < counts.L) out.push(["L", i]);
+  }
+  return out;
+}
+
+// Rest only after a round is done: no rest between right and left of the same round
+function restAfter(exId, side, i) {
+  const ex = [...STRENGTH.A.exercises, ...STRENGTH.B.exercises].find((e) => e.id === exId);
+  if (!ex || ex.sides !== "RL" || side !== "R") return true;
+  return i >= setsFor(ex, state.current.week).L;
+}
+
 function rowKey(exId, side, i) { return `${exId}|${side}|${i}`; }
 
 function sideLabel(ex, side, i) {
@@ -256,7 +273,7 @@ function sideLabel(ex, side, i) {
   return `${lbl} ${i + 1}`;
 }
 
-function renderSetRow(ex, p, side, i) {
+function renderSetRow(ex, p, side, i, isNext) {
   const key = rowKey(ex.id, side, i);
   const logged = loggedFor(ex.id, side, i);
   const label = sideLabel(ex, side, i);
@@ -265,9 +282,6 @@ function renderSetRow(ex, p, side, i) {
     const val = logged.secs != null ? `${logged.secs} sec` : `${fmtWeight(logged.weight)} × ${logged.reps}`;
     return `<div class="row logged ${isR ? "r" : "l"}"><span class="lbl">${esc(label)}</span><span class="val">✓ ${esc(val)}</span><button class="undo" data-act="undo" data-ex="${ex.id}" data-side="${side}" data-i="${i}">Undo</button></div>`;
   }
-  // Only the next unlogged set on each side is active
-  const doneOnSide = (state.current.entries[ex.id] || []).filter((x) => x.side === side).length;
-  const isNext = i === doneOnSide;
   const d = (drafts[key] ||= { weight: p.weight, reps: p.reps, secs: p.secs, level: p.level });
 
   if (ex.type === "time") {
@@ -375,7 +389,7 @@ function renderSettings() {
   <section class="card"><h2>Reminders</h2>
     <p class="muted">Reminders come from Google Calendar events at 10 AM (strength Mon, Wed, Fri; stretch Tue, Thu, Sat). To change the time, edit those events in Google Calendar.</p>
   </section>
-  <p class="muted center small">Right Side · v1.3.1</p>`;
+  <p class="muted center small">Right Side · v1.4</p>`;
 }
 
 function renderSyncSettings() {
@@ -438,12 +452,13 @@ document.addEventListener("click", (e) => {
       const d = drafts[b.dataset.key];
       logSet(b.dataset.ex, { side: b.dataset.side, weight: d.weight, reps: d.reps, level: d.level || 0 });
       render();
-      startRest();
+      if (restAfter(b.dataset.ex, b.dataset.side, Number(b.dataset.key.split("|")[2]))) startRest();
       break;
     }
     case "logtime": {
       logSet(b.dataset.ex, { side: b.dataset.side, secs: Number(b.dataset.secs), target: Number(b.dataset.secs), level: Number(b.dataset.level) });
       render();
+      if (restAfter(b.dataset.ex, b.dataset.side, Number(b.dataset.key.split("|")[2]))) startRest();
       break;
     }
     case "time": {
@@ -454,7 +469,7 @@ document.addEventListener("click", (e) => {
       Timer.start(key, secs, {
         sound: state.settings.sound,
         onTick: (left) => { const el = document.getElementById("t-" + cssId(key)); if (el) el.textContent = fmtTime(left); },
-        onDone: () => { logSet(ex, { side, secs, target: secs, level }); render(); },
+        onDone: () => { logSet(ex, { side, secs, target: secs, level }); render(); if (restAfter(ex, side, Number(key.split("|")[2]))) startRest(); },
       });
       render();
       break;
