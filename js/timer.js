@@ -54,7 +54,8 @@ document.addEventListener("visibilitychange", () => {
 
 export const Timer = {
   active: null, // { key, total, endAt, onTick, onDone }
-  start(key, secs, { onTick, onDone, sound }) {
+  // quiet: no countdown beeps or finish alert (used for short paced holds)
+  start(key, secs, { onTick, onDone, sound, quiet }) {
     this.stop();
     unlockAudio();
     keepAwake(true);
@@ -64,14 +65,14 @@ export const Timer = {
       if (!this.active || this.active.key !== key) return;
       const left = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
       if (left !== lastWhole) {
-        if (sound && left > 0 && left <= 3) beep(660, 90);
+        if (sound && !quiet && left > 0 && left <= 3) beep(660, 90);
         lastWhole = left;
       }
       onTick && onTick(left, secs);
       if (left <= 0) {
         this.active = null;
         clearInterval(id);
-        doneAlert(sound);
+        if (!quiet) doneAlert(sound);
         onDone && onDone(secs);
       }
     };

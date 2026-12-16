@@ -122,3 +122,18 @@ select { flex: 1; min-width: 0; padding: 10px 8px; border-radius: 10px; backgrou
 .btnrow .ghost { flex: 1; }
 .syncstatus { font-size: 13px; color: var(--good); margin: 8px 4px 12px; }
 .syncstatus.warn { color: var(--accent); }
+
+/* Dojo tab */
+.dot.kck { box-shadow: 0 0 0 3px var(--card), 0 0 0 5px var(--good); }
+.dot.kck.today { outline-offset: 6px; }
+select.wide { width: 100%; }
+.num { width: 58px; height: 40px; text-align: center; padding: 0 2px; border-radius: 10px; background: #263340; border: 1px solid #33444f; font-size: 17px; font-weight: 600; appearance: textfield; -moz-appearance: textfield; }
+.num::-webkit-inner-spin-button, .num::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.num::placeholder { color: var(--muted); font-weight: 400; font-size: 14px; }
+.row.kick { flex-direction: column; align-items: stretch; padding: 8px 8px 8px 10px; }
+.kline { display: flex; align-items: center; gap: 8px; }
+.kline .lbl { width: 44px; }
+.kline .step { flex: 1; }
+.rate { flex: 1; height: 44px; border-radius: 10px; background: #33444f; font-weight: 700; }
+.rate.yes { background: var(--good); color: #062014; }
+.pace { text-align: center; min-height: 44px; line-height: 44px; font-weight: 700; color: var(--accent); }
