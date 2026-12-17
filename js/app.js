@@ -385,8 +385,8 @@ function renderProgressTable() {
 function renderSettings() {
   const st = state.settings;
   return `<section class="card"><h2>Settings</h2>
-    <label class="field">Rest between sets
-      <select data-act="setrest">${[0, 30, 45, 60, 90].map((v) => `<option value="${v}" ${v === st.rest ? "selected" : ""}>${v ? v + " sec" : "Off"}</option>`).join("")}</select></label>
+    <label class="field">Rest between rounds
+      <select data-act="setrest">${[0, 20, 30, 45, 60, 90].map((v) => `<option value="${v}" ${v === st.rest ? "selected" : ""}>${v ? v + " sec" : "Off"}</option>`).join("")}</select></label>
     <label class="field">Timer sounds
       <select data-act="setsound"><option value="1" ${st.sound ? "selected" : ""}>On</option><option value="0" ${!st.sound ? "selected" : ""}>Vibrate only</option></select></label>
     <label class="field">Program start date
@@ -402,7 +402,7 @@ function renderSettings() {
   <section class="card"><h2>Reminders</h2>
     <p class="muted">Reminders come from Google Calendar events at 10 AM (strength Mon, Wed, Fri; stretch Tue, Thu, Sat). To change the time, edit those events in Google Calendar.</p>
   </section>
-  <p class="muted center small">Right Side · v1.5.0</p>`;
+  <p class="muted center small">Right Side · v1.5.1</p>`;
 }
 
 function renderSyncSettings() {
