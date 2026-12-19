@@ -1,5 +1,5 @@
 // Offline support. Bump VERSION when files change so phones pick up the update.
-const VERSION = "rse-v1.5.2";
+const VERSION = "rse-v1.5.3";
 const FILES = [
   "./",
   "./index.html",

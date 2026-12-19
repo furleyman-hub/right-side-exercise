@@ -402,7 +402,7 @@ function renderSettings() {
   <section class="card"><h2>Reminders</h2>
     <p class="muted">Reminders come from Google Calendar events at 10 AM (strength Mon, Wed, Fri; stretch Tue, Thu, Sat). To change the time, edit those events in Google Calendar.</p>
   </section>
-  <p class="muted center small">Right Side · v1.5.2</p>`;
+  <p class="muted center small">Right Side · v1.5.3</p>`;
 }
 
 function renderSyncSettings() {
@@ -514,10 +514,10 @@ function renderKick(k, s, lvl) {
     const h = hk in s.heights ? s.heights[hk] : p.height;
     const key = `k|${k.id}|${side}`;
     const running = Timer.active && Timer.active.key === key;
-    return { done: false, html: `${p.up ? `<p class="up">${label}: a full week solid. Up 1 inch to ${p.height}.</p>` : ""}
+    return { done: false, html: `${p.up ? `<p class="up">${label}: a full week solid. Up 1 inch to ${p.height}.</p>` : ""}${!h ? `<p class="meta">${label}: type your starting height in inches, floor to heel. The app remembers it after you tap Solid or Not yet.</p>` : ""}
       <div class="row kick ${cls}">
         <div class="kline"><span class="lbl">${label}</span>
-          <span class="step"><button data-act="kh" data-k="${hk}" data-d="-1" aria-label="Lower">−</button><input class="num" type="number" inputmode="numeric" min="1" max="90" data-act="kheight" data-k="${hk}" value="${h || ""}" placeholder="in" aria-label="${label} height, inches"><button data-act="kh" data-k="${hk}" data-d="1" aria-label="Higher">+</button></span>
+          <span class="step"><button data-act="kh" data-k="${hk}" data-d="-1" aria-label="Lower">−</button><input class="num" type="number" inputmode="numeric" min="1" max="90" data-act="kheight" data-k="${hk}" value="${h || ""}" placeholder="inches" aria-label="${label} height, inches"><button data-act="kh" data-k="${hk}" data-d="1" aria-label="Higher">+</button></span>
           ${running ? `<button class="stop" data-act="stop" data-key="${key}">Stop</button>` : `<button class="go" data-act="pace" data-key="${key}" data-reps="${KICK_REPS}" data-secs="${lvl.hold}">Start</button>`}
         </div>
         ${running ? `<div class="pace timer" id="t-${cssId(key)}">${esc(runningText())}</div>`
