@@ -14,12 +14,12 @@ export const LEVELS = [
   { name: "5 sec holds plus lift-offs", hold: 5, lift: true },
 ];
 
-// type: "count" (counts reps with a beep, one every `every` sec; groups: [label, reps]), "time" (countdown), "holds" (paced: get set, hold, repeat)
+// type: "check" (just tick it off, no timer), "count" (counts reps with a beep, one every `every` sec; groups: [label, reps]), "time" (countdown), "holds" (paced: get set, hold, repeat)
 export const PARTS = [
   { title: "Warm-up", mins: "3 min", moves: [
     { id: "march", name: "March in place", sides: "both", type: "time", secs: 60, cue: "Easy pace, knees comfortable." },
-    { id: "hip_circles", name: "Hip circles", sides: "RL", type: "count", every: 2, groups: [["One way", 8], ["Other way", 8]], target: "8 each direction", cue: "Hold the wall. Slow, smooth circles with the knee." },
-    { id: "leg_swings", name: "Leg swings", sides: "RL", type: "count", every: 2, groups: [["Front", 10], ["Side", 10]], target: "10 front, 10 side", cue: "Loose and easy. Not a stretch." },
+    { id: "hip_circles", name: "Hip circles", sides: "both", type: "check", target: "8 one way, 8 the other way", cue: "Hands on hips, slow, smooth circles." },
+    { id: "leg_swings", name: "Leg swings", sides: "RL", type: "check", target: "10 swings", cue: "Hold the wall. Loose and easy. Not a stretch." },
   ] },
   { title: "Activate legs", mins: "2 min", moves: [
     { id: "act_squat", name: "Bodyweight squats", sides: "both", type: "count", every: 3, groups: [["Squats", 10]], target: "10 reps", cue: "Brisk but controlled. Sit back, stand tall, squeeze the glutes at the top." },

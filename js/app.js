@@ -402,7 +402,7 @@ function renderSettings() {
   <section class="card"><h2>Reminders</h2>
     <p class="muted">Reminders come from Google Calendar events at 10 AM (strength Mon, Wed, Fri; stretch Tue, Thu, Sat). To change the time, edit those events in Google Calendar.</p>
   </section>
-  <p class="muted center small">Right Side · v1.6</p>`;
+  <p class="muted center small">Right Side · v1.6.1</p>`;
 }
 
 function renderSyncSettings() {
@@ -518,7 +518,8 @@ function moveRow(m, key, label) {
   const done = !!state.current.checks[key];
   const running = Timer.active && Timer.active.key === key;
   const what = m.type === "time" ? `${m.secs} sec` : m.type === "holds" ? `${m.reps} x ${m.secs} sec` : m.target;
-  const start = m.type === "time" ? `<button class="go" data-act="stime" data-key="${key}" data-secs="${m.secs}">Start</button>`
+  const start = m.type === "check" ? ""
+    : m.type === "time" ? `<button class="go" data-act="stime" data-key="${key}" data-secs="${m.secs}">Start</button>`
     : m.type === "holds" ? `<button class="go" data-act="pace" data-key="${key}" data-reps="${m.reps}" data-secs="${m.secs}" data-mark="1">Start</button>`
     : `<button class="go" data-act="count" data-key="${key}" data-every="${m.every}" data-groups="${esc(JSON.stringify(m.groups))}">Start</button>`;
   return { done, html: `<div class="row ${done ? "logged" : ""} ${key.endsWith("|L") ? "l" : "r"}">${label ? `<span class="lbl">${label}</span>` : ""}
