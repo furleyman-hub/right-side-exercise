@@ -2,7 +2,7 @@ import { STRENGTH, STRETCH, WARMUP, WEEK } from "./program.js";
 import { load, save, askPersist, exportJSON, parseImport, todayISO } from "./store.js";
 import { plan, setsFor, weekNumber, isLightWeek, weightOptions, fmtWeight, nextStrengthKey, history } from "./progress.js";
 import { Timer, unlockAudio, keepAwake, doneAlert, beep } from "./timer.js";
-import { KICKS_NAME, WEEKLY_GOAL, FLOW_WEEK, LEVELS, PARTS, KICKS, KICK_REPS, FLOW, kickSessions, kickLog, heightPlan } from "./kicks.js";
+import { KICKS_NAME, WEEKLY_GOAL, FLOW_WEEK, LEVELS, PARTS, KICKS, KICK_REPS, FLOW, CHECK_DAYS, BASELINE, kickSessions } from "./kicks.js";
 import { getConfig, setConfig, isConfigured, syncNow } from "./sync.js";
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -402,7 +402,7 @@ function renderSettings() {
   <section class="card"><h2>Reminders</h2>
     <p class="muted">Reminders come from Google Calendar events at 10 AM (strength Mon, Wed, Fri; stretch Tue, Thu, Sat). To change the time, edit those events in Google Calendar.</p>
   </section>
-  <p class="muted center small">Right Side · v1.5.3</p>`;
+  <p class="muted center small">Right Side · v1.6</p>`;
 }
 
 function renderSyncSettings() {
@@ -432,12 +432,17 @@ function renderDojoHome() {
   const monday = new Date(now); monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
   const thisWeek = done.filter((s) => s.day >= todayISO(monday) && s.day <= today).length;
   const targets = state.settings.kickTargets || {};
+  const ms = measures();
+  const base = ms[0];
+  const latest = ms[ms.length - 1];
+  const due = addDays(latest.day, CHECK_DAYS);
+  const isDue = today >= due;
   const cell = (k, side) => {
-    const log = kickLog(state.sessions, k.id, side).filter((x) => x.height);
-    if (!log.length) return "-";
-    const first = log[log.length - 1].height;
-    const diff = log[0].height - first;
-    return `${log[0].height}${diff ? ` <small>(${diff > 0 ? "+" : ""}${diff})</small>` : ""}`;
+    const b = base.heights[k.id]?.[side];
+    const l = latest.heights[k.id]?.[side];
+    if (l == null) return b == null ? "-" : String(b);
+    const diff = b != null && latest !== base ? l - b : 0;
+    return `${l}${diff ? ` <small>(${diff > 0 ? "+" : ""}${diff})</small>` : ""}`;
   };
   return `<section class="hero">
     <div class="eyebrow">Dojo${done.length ? ` · Week ${kickWeek()}` : " · Not started yet"}</div>
@@ -449,14 +454,33 @@ function renderDojoHome() {
   </section>
   <section class="card"><h2>Level</h2>
     <select class="wide" data-act="kicklevel" aria-label="Level">${LEVELS.map((l, i) => `<option value="${i}" ${i === kickLevel() ? "selected" : ""}>${i + 1}. ${esc(l.name)}</option>`).join("")}</select>
-    <p class="muted small">Move up when every kick has been solid for a full week.</p>
+    <p class="muted small">Move up when the holds feel steady on both sides for a full week.</p>
   </section>
-  <section class="card"><h2>Kick height <small>inches from the floor</small></h2>
+  <section class="card"><h2>Kick height <small>inches, floor to heel</small></h2>
+    ${isDue ? `<p class="up">Height check due. Measure all four kicks, both sides.</p>` : ""}
+    ${measuring ? renderMeasureForm(latest) : `
     <table class="prog"><thead><tr><th>Kick</th><th>Right</th><th>Left</th><th>Goal</th></tr></thead><tbody>
     ${KICKS.map((k) => `<tr><td>${esc(k.name.replace(" kick", ""))}</td><td>${cell(k, "R")}</td><td>${cell(k, "L")}</td><td><input class="num" type="number" inputmode="numeric" min="1" max="90" data-act="kicktarget" data-id="${k.id}" value="${targets[k.id] || ""}" placeholder="${k.goal}" aria-label="${esc(k.name)} goal, inches"></td></tr>`).join("")}
     </tbody></table>
-    <p class="muted small">Front kick goal is your waist, roundhouse is your lower ribs. Set side and back after your first session.</p>
+    <p class="muted small">${latest === base ? `Baseline from ${fmtDay(base.day)}.` : `Latest check ${fmtDay(latest.day)}, change since baseline (${fmtDay(base.day)}) in brackets.`} Next check: ${fmtDay(due)}.</p>
+    <button class="ghost" data-act="measure">${isDue ? "Measure now" : "Measure early"}</button>`}
   </section>`;
+}
+
+function measures() {
+  const ms = (state.measures || []).slice().sort((a, b) => (a.day < b.day ? -1 : 1));
+  return ms.length ? ms : [BASELINE];
+}
+function addDays(day, n) { const d = new Date(day + "T00:00:00"); d.setDate(d.getDate() + n); return todayISO(d); }
+function fmtDay(day) { return new Date(day + "T00:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" }); }
+
+let measuring = false;
+function renderMeasureForm(latest) {
+  return `<p class="muted small">Kick each one slowly to the highest point you can hold with good form, then measure floor to heel. Leave a box empty to skip it.</p>
+    <table class="prog"><thead><tr><th>Kick</th><th>Right</th><th>Left</th></tr></thead><tbody>
+    ${KICKS.map((k) => `<tr><td>${esc(k.name.replace(" kick", ""))}</td>${["R", "L"].map((side) => `<td><input class="num" type="number" inputmode="numeric" min="1" max="90" id="m-${k.id}-${side}" placeholder="${latest.heights[k.id]?.[side] ?? "in"}" aria-label="${esc(k.name)} ${side === "R" ? "right" : "left"}, inches"></td>`).join("")}</tr>`).join("")}
+    </tbody></table>
+    <div class="btnrow"><button class="ghost" data-act="savemeasure">Save</button><button class="ghost" data-act="cancelmeasure">Cancel</button></div>`;
 }
 
 function renderKickSession() {
@@ -505,26 +529,9 @@ function moveRow(m, key, label) {
 }
 
 function renderKick(k, s, lvl) {
-  const rows = [["R", "Right"], ["L", "Left"]].map(([side, label]) => {
-    const logged = loggedFor(k.id, side, 0);
-    const cls = side === "L" ? "l" : "r";
-    if (logged) return { done: true, html: `<div class="row logged ${cls}"><span class="lbl">${label}</span><span class="val">✓ ${logged.height ? `${logged.height} in, ` : ""}${logged.solid ? "solid" : "not yet"}</span><button class="undo" data-act="undo" data-ex="${k.id}" data-side="${side}" data-i="0">Undo</button></div>` };
-    const p = heightPlan(state.sessions, k.id, side, s.day);
-    const hk = `${k.id}|${side}`;
-    const h = hk in s.heights ? s.heights[hk] : p.height;
-    const key = `k|${k.id}|${side}`;
-    const running = Timer.active && Timer.active.key === key;
-    return { done: false, html: `${p.up ? `<p class="up">${label}: a full week solid. Up 1 inch to ${p.height}.</p>` : ""}${!h ? `<p class="meta">${label}: type your starting height in inches, floor to heel. The app remembers it after you tap Solid or Not yet.</p>` : ""}
-      <div class="row kick ${cls}">
-        <div class="kline"><span class="lbl">${label}</span>
-          <span class="step"><button data-act="kh" data-k="${hk}" data-d="-1" aria-label="Lower">−</button><input class="num" type="number" inputmode="numeric" min="1" max="90" data-act="kheight" data-k="${hk}" value="${h || ""}" placeholder="inches" aria-label="${label} height, inches"><button data-act="kh" data-k="${hk}" data-d="1" aria-label="Higher">+</button></span>
-          ${running ? `<button class="stop" data-act="stop" data-key="${key}">Stop</button>` : `<button class="go" data-act="pace" data-key="${key}" data-reps="${KICK_REPS}" data-secs="${lvl.hold}">Start</button>`}
-        </div>
-        ${running ? `<div class="pace timer" id="t-${cssId(key)}">${esc(runningText())}</div>`
-          : `<div class="kline"><button class="rate yes" data-act="rate" data-ex="${k.id}" data-side="${side}" data-solid="1">Solid</button><button class="rate" data-act="rate" data-ex="${k.id}" data-side="${side}" data-solid="0">Not yet</button></div>`}
-      </div>` };
-  });
-  return renderMoveCard(k.name, `${KICK_REPS} per leg, ${lvl.hold} sec hold. ${k.cue}`, rows);
+  const m = { type: "holds", reps: KICK_REPS, secs: lvl.hold };
+  return renderMoveCard(k.name, `${KICK_REPS} per leg, ${lvl.hold} sec hold, at a height you can hold with good form. ${k.cue}`,
+    [["R", "Right"], ["L", "Left"]].map(([side, label]) => moveRow(m, `k|${k.id}|${side}`, label)));
 }
 
 // Paced reps: "Get set" then "Hold", repeated. High beep = hold, low beep = release.
@@ -577,17 +584,6 @@ function startCount(key, every, groups, onFinish) {
   };
   step(-1);
   render();
-}
-
-function setHeight(hk, v) {
-  const n = Math.round(Number(v));
-  state.current.heights[hk] = n > 0 ? Math.min(90, n) : null;
-  persist();
-}
-function currentHeight(hk) {
-  if (hk in state.current.heights) return state.current.heights[hk];
-  const [id, side] = hk.split("|");
-  return heightPlan(state.sessions, id, side, state.current.day).height;
 }
 
 function cssId(key) { return key.replace(/[^a-z0-9]/gi, "_"); }
@@ -708,11 +704,24 @@ document.addEventListener("click", (e) => {
       startCount(key, Number(b.dataset.every), JSON.parse(b.dataset.groups), () => { state.current.checks[key] = true; persist(); render(); });
       break;
     }
-    case "kh": setHeight(b.dataset.k, Math.max(1, (currentHeight(b.dataset.k) || 30 - Number(b.dataset.d)) + Number(b.dataset.d))); render(); break;
-    case "rate": {
-      const { ex, side } = b.dataset;
-      logSet(ex, { side, height: currentHeight(`${ex}|${side}`), solid: b.dataset.solid === "1" });
-      render();
+    case "measure": measuring = true; render(); break;
+    case "cancelmeasure": measuring = false; render(); break;
+    case "savemeasure": {
+      const heights = {};
+      let any = false;
+      KICKS.forEach((k) => {
+        heights[k.id] = {};
+        ["R", "L"].forEach((side) => {
+          const v = Math.round(Number($(`#m-${k.id}-${side}`).value));
+          heights[k.id][side] = v > 0 ? Math.min(90, v) : null;
+          if (v > 0) any = true;
+        });
+      });
+      if (!any) { toast("Enter at least one height"); break; }
+      if (!state.measures || !state.measures.length) state.measures = [BASELINE];
+      state.measures.push({ id: "m" + Date.now().toString(36), day: todayISO(), heights });
+      measuring = false;
+      render(); toast("Heights saved"); markDirty();
       break;
     }
     case "skiprest": Timer.stop(); hideRest(); break;
@@ -756,7 +765,6 @@ document.addEventListener("change", async (e) => {
     render();
   }
   // No re-render here: it would swallow the tap that moved focus out of the box
-  if (act === "kheight") setHeight(el.dataset.k, el.value);
   if (act === "kicktarget") { (state.settings.kickTargets ||= {})[el.dataset.id] = Number(el.value) || null; persist(); }
   if (act === "kicklevel") { state.settings.kickLevel = Number(el.value); persist(); }
   if (act === "setrest") { state.settings.rest = Number(el.value); persist(); }

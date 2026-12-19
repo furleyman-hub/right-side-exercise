@@ -48,10 +48,15 @@ export function merge(local, remote) {
   (local.sessions || []).forEach((s) => byId.set(s.id, s));
   const deleted = new Set([...(local.deleted || []), ...(remote.deleted || [])]);
   const sessions = [...byId.values()].filter((s) => !deleted.has(s.id)).sort((a, b) => (a.date < b.date ? -1 : 1));
+  const mById = new Map();
+  (remote.measures || []).forEach((m) => mById.set(m.id, m));
+  (local.measures || []).forEach((m) => mById.set(m.id, m));
+  const measures = [...mById.values()].filter((m) => !deleted.has(m.id)).sort((a, b) => (a.day < b.day ? -1 : 1));
   return {
     ...local,
     startDate: local.startDate || remote.startDate || null,
     sessions,
+    measures,
     deleted: [...deleted],
   };
 }
@@ -77,7 +82,7 @@ export async function syncNow(local) {
 
   // Don't upload an unfinished session or app settings
   const merged = merge(local, remote);
-  const toSave = { version: 1, startDate: merged.startDate, sessions: merged.sessions, deleted: merged.deleted, savedAt: new Date().toISOString() };
+  const toSave = { version: 1, startDate: merged.startDate, sessions: merged.sessions, measures: merged.measures || [], deleted: merged.deleted, savedAt: new Date().toISOString() };
   const text = JSON.stringify(toSave, null, 2);
   const remoteText = remote ? JSON.stringify({ ...remote, savedAt: toSave.savedAt }, null, 2) : null;
 

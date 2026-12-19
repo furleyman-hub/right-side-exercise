@@ -43,6 +43,15 @@ export const KICKS = [
   { id: "kick_back", name: "Back kick", goal: "Set", cue: "Look over your shoulder, heel straight back, hold, rechamber." },
 ];
 export const KICK_REPS = 5;
+export const CHECK_DAYS = 28; // re-measure kick heights every 4 weeks
+
+// Starting measurement, floor to heel, taken Dec 16, 2026
+export const BASELINE = { id: "baseline-2026-12-16", day: "2026-12-16", heights: {
+  kick_front: { R: 23, L: 26 },
+  kick_round: { R: 44, L: 45 },
+  kick_side: { R: 30, L: 34 },
+  kick_back: { R: null, L: null },
+} };
 export const FLOW = { type: "count", every: 3, groups: [["Right", 3], ["Left", 3]] };
 
 const days = (a, b) => Math.round((new Date(b + "T00:00:00") - new Date(a + "T00:00:00")) / 86400000);
