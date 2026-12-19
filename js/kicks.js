@@ -22,7 +22,7 @@ export const PARTS = [
     { id: "leg_swings", name: "Leg swings", sides: "RL", type: "check", target: "10 swings", cue: "Hold the wall. Loose and easy. Not a stretch." },
   ] },
   { title: "Activate legs", mins: "2 min", moves: [
-    { id: "act_squat", name: "Bodyweight squats", sides: "both", type: "count", every: 3, groups: [["Squats", 10]], target: "10 reps", cue: "Brisk but controlled. Sit back, stand tall, squeeze the glutes at the top." },
+    { id: "act_squat", name: "Bodyweight squats", sides: "both", type: "check", target: "10 reps", cue: "Brisk but controlled. Sit back, stand tall, squeeze the glutes at the top." },
     { id: "act_lunge", name: "Reverse lunges", sides: "RL", type: "count", every: 3, groups: [["Lunges", 5]], target: "5 per side", cue: "Step back, back knee toward the floor, drive up through the front heel. Wall nearby is fine." },
     { id: "act_side_raise", name: "Standing side leg raise", sides: "RL", type: "count", every: 2, groups: [["Raises", 8]], target: "8 per side", cue: "Hand on the wall, toes forward, lift with the hip, 1 sec at the top. No jumping." },
   ] },
