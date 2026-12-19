@@ -21,6 +21,11 @@ export const PARTS = [
     { id: "hip_circles", name: "Hip circles", sides: "RL", type: "count", every: 2, groups: [["One way", 8], ["Other way", 8]], target: "8 each direction", cue: "Hold the wall. Slow, smooth circles with the knee." },
     { id: "leg_swings", name: "Leg swings", sides: "RL", type: "count", every: 2, groups: [["Front", 10], ["Side", 10]], target: "10 front, 10 side", cue: "Loose and easy. Not a stretch." },
   ] },
+  { title: "Activate legs", mins: "2 min", moves: [
+    { id: "act_squat", name: "Bodyweight squats", sides: "both", type: "count", every: 3, groups: [["Squats", 10]], target: "10 reps", cue: "Brisk but controlled. Sit back, stand tall, squeeze the glutes at the top." },
+    { id: "act_lunge", name: "Reverse lunges", sides: "RL", type: "count", every: 3, groups: [["Lunges", 5]], target: "5 per side", cue: "Step back, back knee toward the floor, drive up through the front heel. Wall nearby is fine." },
+    { id: "act_side_raise", name: "Standing side leg raise", sides: "RL", type: "count", every: 2, groups: [["Raises", 8]], target: "8 per side", cue: "Hand on the wall, toes forward, lift with the hip, 1 sec at the top. No jumping." },
+  ] },
   { title: "Open up", mins: "3 min", moves: [
     { id: "slider", name: "Seated slider", sides: "RL", type: "count", every: 2, groups: [["Pump", 10]], target: "10 ankle pumps", cue: "Edge of a chair, leg straight, heel down. Hinge only as far as is easy and keep the ankle pumping. Don't hold a stretch." },
     { id: "split_hold", name: "Split squat hold", sides: "RL", type: "time", secs: 20, cue: "Back knee hovers, torso tall. The front leg is the working side. Too much? Come up higher." },
